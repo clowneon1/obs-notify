@@ -13,12 +13,13 @@ A modern, Shadowplay-style notification for OBS Studio that shows when recording
 
 The installer:
 
-- copies the script and the bundled embedded Python 3.6.8 to `%APPDATA%\obs-recording-notification`
+- asks where to install. Press Enter for the default `%APPDATA%\obs-recording-notification`, or type a custom folder
+- copies the script and the bundled embedded Python 3.6.8 into that folder
 - points OBS at that Python (`Path64bit` in `%APPDATA%\obs-studio\user.ini`)
 - adds the script to your active scene collection
 - makes a `.pre-install-<time>.bak` backup of every file it edits
 
-To remove it: delete the script entry in **Tools > Scripts**, and delete `%APPDATA%\obs-recording-notification`. Restore the `.pre-install` backups if you want the original OBS files back.
+To remove it: delete the script entry in **Tools > Scripts**, and delete the install folder (default `%APPDATA%\obs-recording-notification`, or the custom folder you chose). Restore the `.pre-install` backups if you want the original OBS files back.
 
 If the installer cannot find your scene collection, it still installs the files. Then add the script once by hand: **Tools > Scripts > +** and select `%APPDATA%\obs-recording-notification\obs_recording_notification.py`.
 

@@ -9,12 +9,13 @@
 
 param(
     [string]$ObsStudioDir = (Join-Path $env:APPDATA 'obs-studio'),
-    [string]$InstallDir   = (Join-Path $env:APPDATA 'obs-recording-notification'),
+    [string]$InstallDir,
     [switch]$SkipOBSCheck
 )
 
 $ErrorActionPreference = 'Stop'
 $source    = Split-Path -Parent $MyInvocation.MyCommand.Path
+$defaultInstallDir = Join-Path $env:APPDATA 'obs-recording-notification'
 $stamp     = Get-Date -Format 'yyyyMMdd-HHmmss'
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
@@ -37,7 +38,17 @@ try {
         throw "Installer files are missing next to install.ps1 (expected python-3.6.8-embed-amd64 and obs_recording_notification.py)."
     }
 
-    # ---- 1. Copy files ---------------------------------------------------
+    # ---- 1. Choose install folder ---------------------------------------
+    if (-not $InstallDir) {
+        Write-Host "`nWhere should the script and Python be installed?"
+        $answer = Read-Host "Install folder (press Enter for $defaultInstallDir)"
+        $answer = $answer.Trim().Trim('"')
+        $InstallDir = if ($answer) { $answer } else { $defaultInstallDir }
+    }
+    $InstallDir = [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($InstallDir))
+    Write-Host "    Using: $InstallDir"
+
+    # ---- 2. Copy files ---------------------------------------------------
     Write-Step 'Copying script and embedded Python'
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
     $pyTarget = Join-Path $InstallDir 'python-3.6.8-embed-amd64'
@@ -47,7 +58,7 @@ try {
     Copy-Item -Force $scriptSource $scriptTarget
     Write-Ok "Files installed to $InstallDir"
 
-    # ---- 2. Point OBS at the embedded Python -----------------------------
+    # ---- 3. Point OBS at the embedded Python -----------------------------
     Write-Step 'Setting the Python path in OBS'
     if (-not (Test-Path $ObsStudioDir)) { New-Item -ItemType Directory -Force -Path $ObsStudioDir | Out-Null }
     $pyPathForward = $pyTarget -replace '\\', '/'
@@ -71,7 +82,7 @@ try {
     [IO.File]::WriteAllText($userIni, $ini, (New-Object System.Text.UTF8Encoding($true)))
     Write-Ok "Python path set to $pyPathForward"
 
-    # ---- 3. Add the script to the active scene collection ----------------
+    # ---- 4. Add the script to the active scene collection ----------------
     Write-Step 'Adding the script to your active scene collection'
     $collectionFile = $null
     if (Test-Path $userIni) {
